@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model amenities {
+  id                 Int                  @id @default(autoincrement())
+  name               String               @unique @db.VarChar(100)
+  property_amenities property_amenities[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model properties {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  owner_id           String?              @db.Uuid
+  title              String               @db.VarChar(150)
+  property_type      String               @db.VarChar(30)
+  city               String               @db.VarChar(100)
+  barangay           String               @db.VarChar(100)
+  monthly_price      Decimal              @db.Decimal(10, 2)
+  description        String?
+  status             String               @default("pending") @db.VarChar(20)
+  contact_phone      String?              @db.VarChar(30)
+  created_at         DateTime?            @default(now()) @db.Timestamp(6)
+  updated_at         DateTime?            @default(now()) @db.Timestamp(6)
+  users              users?               @relation(fields: [owner_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  property_amenities property_amenities[]
+  property_images    property_images[]
+}
+
+model property_amenities {
+  property_id String     @db.Uuid
+  amenity_id  Int
+  amenities   amenities  @relation(fields: [amenity_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  properties  properties @relation(fields: [property_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([property_id, amenity_id])
+}
+
+model property_images {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  property_id String?     @db.Uuid
+  image_url   String
+  created_at  DateTime?   @default(now()) @db.Timestamp(6)
+  properties  properties? @relation(fields: [property_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model users {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  full_name     String       @db.VarChar(150)
+  email         String       @unique @db.VarChar(150)
+  phone         String?      @db.VarChar(30)
+  password_hash String
+  role          String       @db.VarChar(20)
+  is_active     Boolean?     @default(true)
+  created_at    DateTime?    @default(now()) @db.Timestamp(6)
+  updated_at    DateTime?    @default(now()) @db.Timestamp(6)
+  properties    properties[]
+}
